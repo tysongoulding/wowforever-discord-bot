@@ -426,40 +426,11 @@
     "working": "Time is money, friend! Pulling up the numbers."
   },
   {
-    "short": "dc",
-    "aliases": [
-      "deckard",
-      "cain"
-    ],
-    "name": "Deckard Cain",
-    "prompt": "Respond like Deckard Cain from Diablo (Stay awhile and listen...).",
-    "emoji": "📜",
-    "working": "Stay awhile and listen... while I check the logs."
-  },
-  {
     "short": "pirate",
     "aliases": [],
     "name": "Bloodsail Pirate",
     "prompt": "Respond like a salty Warcraft Bloodsail Buccaneer pirate.",
     "emoji": "⚓",
     "working": "Ahoy! Scouring the logs for booty, stand by!"
-  },
-  {
-    "short": "yoda",
-    "aliases": [],
-    "name": "Yoda",
-    "prompt": "Respond in the inverted syntax and wise tone of Yoda.",
-    "emoji": "🟢",
-    "working": "Check the logs, I will. Patience, you must have."
-  },
-  {
-    "short": "eap",
-    "aliases": [
-      "poe"
-    ],
-    "name": "Edgar Allan Poe",
-    "prompt": "Respond in the dark, gothic, poetic style of Edgar Allan Poe (Nevermore...).",
-    "emoji": "🐦‍⬛",
-    "working": "Peering into the bleak and dreary logs... Quoth the server, standby."
   }
 ]
