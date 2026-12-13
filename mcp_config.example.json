@@ -1,0 +1,31 @@
+{
+  "mcpServers": {
+    "warcraftlogs": {
+      "command": "node",
+      "args": ["~/.gemini/antigravity/scratch/warcraftlogs-mcp/index.js"],
+      "env": {
+        "WARCRAFTLOGS_CLIENT_ID": "YOUR_WARCRAFTLOGS_CLIENT_ID",
+        "WARCRAFTLOGS_CLIENT_SECRET": "YOUR_WARCRAFTLOGS_CLIENT_SECRET"
+      }
+    },
+    "wowaudit": {
+      "command": "npx",
+      "args": ["-y", "mcp-remote", "https://wowaudit.com/mcp"]
+    },
+    "battlenet": {
+      "command": "node",
+      "args": ["~/.gemini/antigravity/scratch/battlenet-mcp/index.js"],
+      "env": {
+        "BATTLENET_CLIENT_ID": "YOUR_BATTLENET_CLIENT_ID",
+        "BATTLENET_CLIENT_SECRET": "YOUR_BATTLENET_CLIENT_SECRET",
+        "BATTLENET_REGION": "us"
+      }
+    },
+    "forevermcp": {
+      "serverUrl": "https://forevermcp.com/mcp",
+      "headers": {
+        "Authorization": "Bearer YOUR_FOREVERMCP_API_KEY"
+      }
+    }
+  }
+}
