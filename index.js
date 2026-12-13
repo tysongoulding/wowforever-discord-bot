@@ -22,6 +22,29 @@ if (!TOKEN) {
 
 const PERSONAS = JSON.parse(fs.readFileSync(path.join(__dirname, "personas.json"), "utf8"));
 
+let personaBag = [];
+let lastRandomShort = null;
+
+function nextRandomPersona() {
+  if (!PERSONAS.length) return null;
+  if (personaBag.length === 0) {
+    personaBag = [...PERSONAS];
+    for (let i = personaBag.length - 1; i > 0; i--) {
+      const j = crypto.randomInt(i + 1);
+      [personaBag[i], personaBag[j]] = [personaBag[j], personaBag[i]];
+    }
+    // Avoid back-to-back repeat across bag boundaries (pop() draws from the end)
+    if (personaBag.length > 1 && personaBag[personaBag.length - 1].short === lastRandomShort) {
+      const swapIdx = crypto.randomInt(personaBag.length - 1);
+      const lastIdx = personaBag.length - 1;
+      [personaBag[lastIdx], personaBag[swapIdx]] = [personaBag[swapIdx], personaBag[lastIdx]];
+    }
+  }
+  const picked = personaBag.pop();
+  lastRandomShort = picked.short;
+  return picked;
+}
+
 function findPersona(input) {
   if (!input) return null;
   const norm = input.toLowerCase().replace(/[\s_-]+/g, "");
@@ -247,7 +270,7 @@ client.on("messageCreate", async (message) => {
 
   const pObj =
     personaInput && personaInput.toLowerCase() === "r"
-      ? PERSONAS[Math.floor(Math.random() * PERSONAS.length)]
+      ? nextRandomPersona()
       : findPersona(personaInput);
   if (personaInput && !pObj) {
     await message.reply(`Unknown persona \`${personaInput}\`. Use \`@Oracle -info\` to see available personas.`);
