@@ -548,4 +548,51 @@ describe("index.js core, adaptive polling, and handleMessage integration", () =>
     await bot.handleMessage(msg);
     assert.ok(msg._replies[0].text.includes("Oracle is busy"));
   });
+
+  it("maintains per-user 10-turn / 60-min multi-turn memory, isolates users, and supports -reset", async () => {
+    const { ConversationMemory, DEFAULT_MAX_TURNS, DEFAULT_TTL_MS } = require("../lib/memory");
+    assert.equal(DEFAULT_MAX_TURNS, 10);
+    assert.equal(DEFAULT_TTL_MS, 60 * 60 * 1000);
+
+    // Sliding window of 10 turns + 60-min expiry
+    const mem = new ConversationMemory();
+    const t0 = 1_000_000;
+    for (let i = 1; i <= 12; i++) {
+      mem.addTurn("u1", `Question ${i}`, `Answer ${i}`, t0 + i * 1000);
+    }
+    const h = mem.getHistory("u1", t0 + 13_000);
+    assert.equal(h.length, 10);
+    assert.equal(h[0].user, "Question 3");
+    assert.equal(h[9].user, "Question 12");
+    assert.equal(mem.addTurn("u1", "x", "Timed out waiting for Oracle to finish.", t0 + 14_000), false);
+    assert.equal(mem.getHistory("u1", t0 + 12_000 + DEFAULT_TTL_MS + 1).length, 0);
+
+    // Multi-turn integration through handleMessage
+    const msg1 = makeMockMessage({ content: "!oracle who topped DPS in MC?", authorId: "u-mt-1" });
+    await bot.handleMessage(msg1);
+    assert.equal(bot.conversationMemory.getHistory("u-mt-1").length, 1);
+
+    // Clear cooldown so user can immediately ask a follow-up in test
+    bot.userCooldowns.clear();
+    const msg2 = makeMockMessage({ content: "!oracle what about his trinkets?", authorId: "u-mt-1" });
+    await bot.handleMessage(msg2);
+    const creates = mockLs.calls.filter((c) => c.method === "CreateConversation");
+    assert.equal(creates.length, 2);
+    const secondPrompt = creates[1].body.prompt[0].text;
+    const beginIdx = secondPrompt.indexOf("--- BEGIN UNTRUSTED DISCORD INPUT");
+    const histIdx = secondPrompt.indexOf("--- PRIOR CONVERSATION WITH THIS USER");
+    assert.ok(beginIdx > -1 && histIdx > beginIdx, "Prior conversation must be inside untrusted Discord input block");
+    assert.ok(secondPrompt.includes("who topped DPS in MC?"));
+    assert.ok(secondPrompt.includes("Test reply from LS"));
+    assert.equal(bot.conversationMemory.getHistory("u-mt-1").length, 2);
+
+    // Another user does NOT see u-mt-1's history
+    assert.equal(bot.conversationMemory.getHistory("u-mt-2").length, 0);
+
+    // -reset clears u-mt-1's history
+    const resetMsg = makeMockMessage({ content: "!oracle -reset", authorId: "u-mt-1" });
+    await bot.handleMessage(resetMsg);
+    assert.ok(resetMsg._replies[0].text.includes("Cleared your conversation history"));
+    assert.equal(bot.conversationMemory.getHistory("u-mt-1").length, 0);
+  });
 });
