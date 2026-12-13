@@ -239,7 +239,7 @@ client.on("messageCreate", async (message) => {
       "• **WoWAudit (Forever)** — Roster, gear/enchants, events, wishlists & loot (`forever.wowaudit.com`)",
       "• **Battle.net Armory** — Official Classic/Forever item stats & character equipment",
       "• **ForeverMCP** — Auction House prices, crafting margins & market trends",
-      "• **ForeverAddons** — Local item index from `ForeverDungeonJournal` & `ForeverLevelingBiS` (3,292 entries)",
+      "• **ForeverDB** — Live `wago.tools` WoW Forever DB2 SQLite index (items, sets, spells, recipes, zones) + Wowhead Forever tooltips",
       "• **Wowhead Forever** — Direct item links & tooltips via the Wowhead Discord bot",
     ].join("\n");
     const msg = `${usage}\n\n${sources}\n\n**Oracle Personas (${PERSONAS.length}):**\n${lines}`;
