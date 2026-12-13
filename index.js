@@ -172,10 +172,14 @@ function splitMessage(text, max = 1900) {
   if (!str) return ["(No output)"];
   const chunks = [];
   let rest = str;
-  while (rest.length > 0) {
-    chunks.push(rest.slice(0, max));
-    rest = rest.slice(max);
+  while (rest.length > max) {
+    let cut = rest.lastIndexOf("\n", max);
+    if (cut <= 0) cut = rest.lastIndexOf(" ", max);
+    if (cut <= 0) cut = max;
+    chunks.push(rest.slice(0, cut).trimEnd());
+    rest = rest.slice(cut).replace(/^\n+/, "");
   }
+  if (rest.length > 0) chunks.push(rest);
   return chunks;
 }
 
@@ -219,7 +223,16 @@ client.on("messageCreate", async (message) => {
   }
 
   if (/^-info\b/i.test(content)) {
-    const lines = PERSONAS.map((p) => `• \`${p.short}\` = ${p.emoji ? p.emoji + " " : ""}**${p.name}**`).join("\n");
+    const usage = [
+      "**Usage:**",
+      "• `@Oracle -r <question>` — 🎲 **Random persona** (cycles all " + PERSONAS.length + " without repeats)",
+      "• `@Oracle -<flag> <question>` — Pick a specific persona (e.g. `@Oracle -mm who topped DPS?`)",
+      "• `@Oracle <question>` — Standard Oracle response",
+    ].join("\n");
+    const lines = [
+      `• \`-r\` = 🎲 **Random Persona**`,
+      ...PERSONAS.map((p) => `• \`-${p.short}\` = ${p.emoji ? p.emoji + " " : ""}**${p.name}**`),
+    ].join("\n");
     const sources = [
       "**Connected Data Sources & MCPs:**",
       "• **Warcraft Logs (Forever)** — Raid reports, boss parses & rankings (`forever.warcraftlogs.com`)",
@@ -229,7 +242,7 @@ client.on("messageCreate", async (message) => {
       "• **ForeverAddons** — Local item index from `ForeverDungeonJournal` & `ForeverLevelingBiS` (3,292 entries)",
       "• **Wowhead Forever** — Direct item links & tooltips via the Wowhead Discord bot",
     ].join("\n");
-    const msg = `${sources}\n\n**Oracle Personas (${PERSONAS.length}):**\n${lines}\n\n**Usage:** \`@Oracle -<shorthand> <question>\` (e.g. \`@Oracle -mm who topped DPS?\`, or \`@Oracle -r <question>\` for a random persona)`;
+    const msg = `${usage}\n\n${sources}\n\n**Oracle Personas (${PERSONAS.length}):**\n${lines}`;
     try {
       for (const chunk of splitMessage(msg)) {
         await message.author.send(chunk);
