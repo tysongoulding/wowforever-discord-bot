@@ -23,6 +23,7 @@ const {
   isCacheablePrompt,
 } = require("./lib/cache");
 const { ConversationMemory } = require("./lib/memory");
+const { buildTooltipEmbeds, clearTooltipCache } = require("./lib/tooltip");
 
 const TOKEN = process.env.DISCORD_BOT_TOKEN;
 const TARGET_CHANNEL = (process.env.DISCORD_CHANNEL_NAME || "ai").toLowerCase();
@@ -300,9 +301,11 @@ async function handleMessage(message) {
     const cachedReply = responseCache.get(cacheKey);
     if (cachedReply !== null) {
       conversationMemory.addTurn(message.author.id, content, cachedReply, now);
-      const chunks = splitMessage(header + cachedReply);
-      for (const chunk of chunks) {
-        await message.reply(chunk);
+      const { text: enrichedText, embeds } = await buildTooltipEmbeds(cachedReply);
+      const chunks = splitMessage(header + enrichedText);
+      for (let i = 0; i < chunks.length; i++) {
+        const isLast = i === chunks.length - 1;
+        await message.reply(isLast && embeds.length ? { content: chunks[i], embeds } : chunks[i]);
       }
       return;
     }
@@ -329,15 +332,18 @@ async function handleMessage(message) {
     }
     conversationMemory.addTurn(message.author.id, content, reply);
 
-    const chunks = splitMessage(header + reply);
+    const { text: enrichedText, embeds } = await buildTooltipEmbeds(reply);
+    const chunks = splitMessage(header + enrichedText);
     const statusMsg = await statusMsgPromise;
+    const firstPayload = chunks.length === 1 && embeds.length ? { content: chunks[0], embeds } : chunks[0];
     if (statusMsg && typeof statusMsg.edit === "function") {
-      await statusMsg.edit(chunks[0]).catch(() => message.reply(chunks[0]));
+      await statusMsg.edit(firstPayload).catch(() => message.reply(firstPayload));
     } else {
-      await message.reply(chunks[0]);
+      await message.reply(firstPayload);
     }
     for (let i = 1; i < chunks.length; i++) {
-      await message.reply(chunks[i]);
+      const isLast = i === chunks.length - 1;
+      await message.reply(isLast && embeds.length ? { content: chunks[i], embeds } : chunks[i]);
     }
   } catch (err) {
     console.error("Error handling message:", err.message);
@@ -432,6 +438,7 @@ function resetStateForTests() {
   userCooldowns.clear();
   responseCache.clear();
   conversationMemory.clear();
+  clearTooltipCache();
   resetRandomBag();
   closeFastDb();
   activeRequests = 0;

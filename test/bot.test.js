@@ -595,4 +595,59 @@ describe("index.js core, adaptive polling, and handleMessage integration", () =>
     assert.ok(resetMsg._replies[0].text.includes("Cleared your conversation history"));
     assert.equal(bot.conversationMemory.getHistory("u-mt-1").length, 0);
   });
+
+  it("builds quality-colored ANSI Discord tooltip embeds and suppresses duplicate Wowhead URL cards", async () => {
+    const {
+      extractWowheadLinks,
+      suppressWowheadUrls,
+      buildTooltipEmbeds,
+      clearTooltipCache,
+    } = require("../lib/tooltip");
+
+    clearTooltipCache();
+    const sample =
+      "Check out https://www.wowhead.com/forever/item=17182 and https://www.wowhead.com/forever/item=17182 and https://www.wowhead.com/forever/spell=21162!";
+    const links = extractWowheadLinks(sample);
+    assert.equal(links.length, 2);
+    assert.equal(links[0].type, "item");
+    assert.equal(links[0].id, 17182);
+    assert.equal(links[1].type, "spell");
+    assert.equal(links[1].id, 21162);
+
+    const suppressed = suppressWowheadUrls(sample);
+    assert.ok(suppressed.includes("<https://www.wowhead.com/forever/item=17182>"));
+    assert.ok(suppressed.includes("<https://www.wowhead.com/forever/spell=21162>"));
+
+    let fetchCount = 0;
+    const mockFetch = async (url) => {
+      fetchCount++;
+      if (url.includes("/item/17182")) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            name: "Sulfuras, Hand of Ragnaros",
+            quality: 5,
+            icon: "inv_hammer_unique_sulfuras",
+            tooltip: "<b>Sulfuras, Hand of Ragnaros</b><br>Item Level 80<br>Binds when picked up<br>+12 Strength<br>Chance on hit: Hurls a fiery ball",
+          }),
+        };
+      }
+      return { ok: false, status: 404, json: async () => ({}) };
+    };
+
+    const res1 = await buildTooltipEmbeds(sample, { fetchImpl: mockFetch });
+    assert.equal(res1.embeds.length, 1);
+    assert.equal(res1.embeds[0].title, "Sulfuras, Hand of Ragnaros");
+    assert.equal(res1.embeds[0].color, 0xff8000);
+    assert.ok(res1.embeds[0].thumbnail.url.includes("inv_hammer_unique_sulfuras.jpg"));
+    assert.ok(res1.embeds[0].description.startsWith("```ansi\n"));
+    assert.ok(res1.text.includes("<https://www.wowhead.com/forever/item=17182>"));
+
+    // Second call hits in-memory cache + 404 negative cache (0 extra fetches)
+    const countBefore = fetchCount;
+    const res2 = await buildTooltipEmbeds(sample, { fetchImpl: mockFetch });
+    assert.equal(fetchCount, countBefore);
+    assert.equal(res2.embeds.length, 1);
+  });
 });
