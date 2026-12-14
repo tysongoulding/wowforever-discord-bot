@@ -606,7 +606,7 @@ describe("index.js core, adaptive polling, and handleMessage integration", () =>
 
     clearTooltipCache();
     const sample =
-      "Check out https://www.wowhead.com/forever/item=17182 and https://www.wowhead.com/forever/item=17182 and https://www.wowhead.com/forever/spell=21162!";
+      "Check out [Sulfuras](https://www.wowhead.com/forever/item=17182) and https://www.wowhead.com/forever/item=17182 and https://www.wowhead.com/forever/spell=21162!";
     const links = extractWowheadLinks(sample);
     assert.equal(links.length, 2);
     assert.equal(links[0].type, "item");
@@ -615,6 +615,7 @@ describe("index.js core, adaptive polling, and handleMessage integration", () =>
     assert.equal(links[1].id, 21162);
 
     const suppressed = suppressWowheadUrls(sample);
+    assert.ok(suppressed.includes("[Sulfuras](<https://www.wowhead.com/forever/item=17182>)"));
     assert.ok(suppressed.includes("<https://www.wowhead.com/forever/item=17182>"));
     assert.ok(suppressed.includes("<https://www.wowhead.com/forever/spell=21162>"));
 
