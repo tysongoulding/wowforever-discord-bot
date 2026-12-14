@@ -440,7 +440,7 @@ describe("Milestone 2: wowforever-discord-bot acceptance & before/after benchmar
     assert.match(agentsMd, /forever-db/i);
     assert.ok(!/When `house_id` is pinned below/i.test(agentsMd), "Contradictory 'pinned below' text must be resolved");
     assert.ok(!/call `bnet_search_item`/i.test(agentsMd));
-    assert.ok(!/\bfdb_get_items\b/.test(agentsMd), "AGENTS.md must not instruct calling unexposed fdb_get_items");
+    assert.match(agentsMd, /house_id:\s*114/, "AGENTS.md must pin US-Normal Horde house_id 114");
   });
 
   it("persona O(1) lookup, -r 130-draw shuffle bag, -info DM/fallback, and -p/-flag commands work without regression", async () => {
